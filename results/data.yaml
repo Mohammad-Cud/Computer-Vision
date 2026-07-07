@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 3
+names: ['book', 'chair', 'monitor']
+
+roboflow:
+  workspace: sahil-kumarrajput
+  project: computer-vision-rh7qs
+  version: dataset
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/sahil-kumarrajput/computer-vision-rh7qs/dataset/dataset
