@@ -1,47 +1,51 @@
-# BCS407 — Campus Printing & Stationery Station Detection
+# BCS407 — Campus Book, Chair & Monitor Detection
 
-Computer Vision Object Detection project for **BCS407 — Artificial Intelligence** (Canadian University Dubai). An end-to-end YOLOv8 pipeline that detects **Printer**, **Notice Board**, and **Paper Shredder** in campus academic buildings.
+Computer Vision Object Detection project for **BCS407 — Artificial Intelligence** (Canadian University Dubai). An end-to-end YOLOv8 pipeline that detects **Book**, **Chair**, and **Monitor** in campus academic buildings.
 
 ## Project Overview
 
 | | |
 |---|---|
-| **Theme** | Campus Printing & Stationery Station Detection |
-| **Classes** | Printer, Notice Board, Paper Shredder |
+| **Theme** | Campus Book, Chair & Monitor Detection |
+| **Classes** | Book, Chair, Monitor |
 | **Model** | YOLOv8n (Ultralytics) |
-| **Dataset size** | 1,285 images (1,119 train / 111 valid / 55 test) |
+| **Dataset size** | 538 images (377 train / 108 valid / 53 test) |
 | **Training platform** | Kaggle Notebook, Tesla T4 GPU |
-| **Training time** | ~20 minutes (100 epochs, early stopping) |
+| **Training time** | ~6.4 minutes (100 max epochs, early stopping — concluded at epoch 70, best checkpoint at epoch 50) |
 
 ## Results
 
+Evaluated on the held-out validation split (108 images, 560 object instances):
+
 | Class | Precision | Recall | mAP@0.5 | mAP@0.5:0.95 |
 |---|---|---|---|---|
-| **All (overall)** | 0.939 | 0.954 | 0.973 | 0.863 |
-| Printer | 1.000 | 0.863 | 0.930 | 0.603 |
-| Notice Board | 0.978 | 1.000 | 0.995 | 0.995 |
-| Paper Shredder | 0.840 | 1.000 | 0.995 | 0.992 |
+| **All (overall)** | 0.891 | 0.835 | 0.901 | 0.763 |
+| Book | 0.941 | 0.708 | 0.855 | 0.620 |
+| Chair | 0.916 | 0.905 | 0.945 | 0.858 |
+| Monitor | 0.817 | 0.892 | 0.902 | 0.812 |
 
-## Dataset Sources
+Book records the lowest recall and mAP@0.5:0.95 of the three classes, likely due to greater visual variability (size, thickness, spine colour, orientation) and a tendency to appear tightly clustered on shelves or desks — see the full report (Section 6: Discussion) for detail.
 
-Three publicly available, pre-annotated datasets were sourced from Roboflow Universe, one per target class, under the assignment's Section 2 provision allowing a suitable pre-existing dataset aligned with the chosen theme.
+## Dataset
 
-| Class | Source | License |
-|---|---|---|
-| Printer | seow-weng-yann/printer-6llkn (v1) | CC BY 4.0 |
-| Notice Board | yousefs-workspace-obdrs/notice-board-wwul7 (v1) | CC BY 4.0 |
-| Paper Shredder | yousefs-workspace-obdrs/paper-shredder (v1) | CC BY 4.0 |
+All 538 images were **collected independently by the project group** on campus, across different rooms, distances, angles, and lighting conditions — this is a custom dataset, not a pre-existing one.
 
-All datasets were reviewed prior to use to confirm the absence of identifiable faces, license plates, or personal data.
+Images were annotated using Roboflow, hosted under a group collaborator's account in order to access free annotation credits. Roboflow's platform automatically publishes projects under its default Universe / CC BY 4.0 licensing terms unless manually set to private; this default publication behaviour is unrelated to the origin of the images themselves, which were captured by the project team specifically for this assignment.
+
+| Class | Annotations |
+|---|---|
+| Book | 1,705 |
+| Monitor | 681 |
+| Chair | 222 |
+| **Total** | **2,608** |
 
 ## Repository Structure
 
 ```
-bcs407-printing-stationery-detection/
+bcs407-book-chair-monitor-detection/
 ├── README.md
 ├── requirements.txt
-├── data.yaml                 # Unified dataset config (3 classes)
-├── merge_dataset.py          # Merges 3 source datasets, remaps class IDs
+├── data.yaml                 # Dataset config (3 classes)
 ├── train.py                  # YOLOv8n training script
 ├── evaluate.py                # Evaluation: P/R/mAP/F1 + confusion matrix
 ├── detect.py                  # Standalone inference script for the live demo
@@ -57,33 +61,23 @@ pip install -r requirements.txt
 
 ## Usage
 
-### 1. Merge datasets and remap class IDs
-
-Download the three datasets from Roboflow Universe (see links above), then:
-
-```bash
-python merge_dataset.py
-```
-
-This produces `merged_dataset/` with unified train/valid/test splits and `data.yaml`.
-
-### 2. Train
+### 1. Train
 
 ```bash
 python train.py
 ```
 
-Trains YOLOv8n for 100 epochs (early stopping patience = 20) on the merged dataset. Weights are saved to `bcs407_run/printing_stationery_yolov8/weights/best.pt`.
+Trains YOLOv8n for up to 100 epochs (early stopping patience = 20) on the custom dataset. Source images (originally Apple HEIC format) were converted to JPEG prior to training, enabling dataset caching and reducing per-epoch training time. Weights are saved to `bcs407_run/book_chair_monitor_yolov8/weights/best.pt`.
 
-### 3. Evaluate
+### 2. Evaluate
 
 ```bash
 python evaluate.py
 ```
 
-Prints Precision, Recall, mAP@0.5, mAP@0.5:0.95, and F1 (overall + per class), and saves the confusion matrix.
+Prints Precision, Recall, mAP@0.5, mAP@0.5:0.95, and F1 (overall + per class), and saves the per-class confusion matrix.
 
-### 4. Run inference (live demo)
+### 3. Run inference (live demo)
 
 ```bash
 python detect.py --image path/to/image.jpg
@@ -95,14 +89,15 @@ Loads the trained model and runs detection on a single image, printing detected 
 
 YOLOv8n was selected over Faster R-CNN, SSD, and RetinaNet because:
 
-- **Real-time inference** (2–7ms/image), required for the live demo
-- **Small footprint** (~3M parameters), trainable in ~20 minutes on a free-tier GPU
+- **Real-time inference**, required for the live demo
+- **Small footprint** (~3M parameters), trainable quickly on a free-tier GPU
+- **Accuracy competitive** with the alternatives on a small, domain-specific, fixed-object dataset
 - **Mature first-party tooling** (Ultralytics) for metrics and confusion matrix generation
 
 ## Ethics
 
-This project uses only publicly licensed (CC BY 4.0) datasets containing office equipment — no people, faces, license plates, or personal data are present in any training, validation, or test image.
+This project's ethical reflection follows four principles commonly emphasised in the AI ethics literature (data provenance and consent, privacy, accountability, and ongoing model reliability), each grounded in concrete decisions made during dataset and model development. See the full report (Section 7) for detail.
 
 ## License
 
-Code in this repository is provided for academic coursework purposes. Dataset licenses (CC BY 4.0) apply to the underlying images as noted above.
+Code in this repository is provided for academic coursework purposes. Dataset images were collected by the project group specifically for this assignment.
